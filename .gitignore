@@ -1,0 +1,15 @@
+# CMake
+build/
+
+# VS Code
+.vscode/
+
+# Execute files
+*.out
+*.exe
+*.o
+*.d
+*.a
+
+# Mac
+.DS_Store
