@@ -3,14 +3,36 @@ project(HyperDPI)
 
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Tìm và liên kết thư viện Hyperscan
-find_library(HYPERSCAN_LIB hs)
+set(MAC_BREW_HINTS "/opt/homebrew" "/usr/local")
+
+find_path(HYPERSCAN_INCLUDE_DIR 
+    NAMES hs/hs.h
+    HINTS ${MAC_BREW_HINTS}
+    PATH_SUFFIXES include
+)
+
+find_library(HYPERSCAN_LIB 
+    NAMES hs
+    HINTS ${MAC_BREW_HINTS}
+    PATH_SUFFIXES lib
+)
 
 add_executable(hyperdpi main.cpp)
+add_executable(test_hyperscan test.cpp)
 
-if(HYPERSCAN_LIB)
-    target_link_libraries(hyperdpi ${HYPERSCAN_LIB})
+if(HYPERSCAN_LIB AND HYPERSCAN_INCLUDE_DIR)
+    message(STATUS "Tìm thấy Hyperscan Include tại: ${HYPERSCAN_INCLUDE_DIR}")
+    message(STATUS "Tìm thấy Hyperscan Lib tại:     ${HYPERSCAN_LIB}")
+    
+    target_include_directories(hyperdpi PRIVATE ${HYPERSCAN_INCLUDE_DIR})
+    target_link_libraries(hyperdpi PRIVATE ${HYPERSCAN_LIB})
+
+    target_include_directories(test_hyperscan PRIVATE ${HYPERSCAN_INCLUDE_DIR})
+    target_link_libraries(test_hyperscan PRIVATE ${HYPERSCAN_LIB})
 else()
-    message(FATAL_ERROR "Không tìm thấy thư viện Hyperscan!")
+    message(FATAL_ERROR "Không tìm thấy thư viện Hyperscan / Vectorscan! Vui lòng cài đặt trước.")
 endif()
+
+message(STATUS "Trình biên dịch C++ đang dùng: ${CMAKE_CXX_COMPILER}")
