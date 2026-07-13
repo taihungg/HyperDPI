@@ -14,4 +14,7 @@ namespace Benchmark {
 
     // Khởi chạy đo đạc Benchmark hiệu năng bằng cơ chế In-Memory Looping
     void run(hs_database_t* db, const PatternManager& pm, const Config& config);
+
+    // Khởi chạy đo đạc Benchmark hiệu năng bằng cách đọc và giải mã file PCAP
+    void runPcap(hs_database_t* db, const PatternManager& pm, const std::string& pcap_path, size_t scan_threads);
 }

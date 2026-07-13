@@ -77,6 +77,7 @@ void DpiScanner::resetStats() {
     stats_.total_scanned = 0;
     stats_.total_matches = 0;
     stats_.total_duration_us = 0;
+    stats_.total_bytes_scanned = 0;
 }
 
 void DpiScanner::workerLoop(size_t thread_id) {
@@ -123,6 +124,7 @@ void DpiScanner::workerLoop(size_t thread_id) {
             stats_.total_matches++;
         }
         stats_.total_duration_us += elapsed.count();
+        stats_.total_bytes_scanned += req.payload.size();
         
         // Trả kết quả thông qua callback nếu được đăng ký
         if (result_callback_) {

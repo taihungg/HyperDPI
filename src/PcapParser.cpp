@@ -1,4 +1,5 @@
 #include "PcapParser.h"
+#include "DpiScanner.h"
 #include <iostream>
 #include <iomanip>
 #include <vector>

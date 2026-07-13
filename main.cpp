@@ -94,13 +94,17 @@ int main(int argc, char* argv[]) {
 
     // 4. Thực thi theo chế độ đã chọn
     if (benchmark_mode) {
-        Benchmark::Config config;
-        config.packet_count = benchmark_packet_count;
-        config.payload_size = benchmark_payload_size;
-        config.scan_threads = num_threads;
-        config.patterns_path = patterns_path;
+        if (!pcap_path.empty()) {
+            Benchmark::runPcap(db, pm, pcap_path, num_threads);
+        } else {
+            Benchmark::Config config;
+            config.packet_count = benchmark_packet_count;
+            config.payload_size = benchmark_payload_size;
+            config.scan_threads = num_threads;
+            config.patterns_path = patterns_path;
 
-        Benchmark::run(db, pm, config);
+            Benchmark::run(db, pm, config);
+        }
     } else if (!pcap_path.empty()) {
         std::cout << "\n=========================================================" << std::endl;
         std::cout << "             CHẾ ĐỘ PHÂN TÍCH FILE PCAP (PCAP MODE)       " << std::endl;

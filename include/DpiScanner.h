@@ -31,6 +31,7 @@ public:
         std::atomic<uint64_t> total_scanned{0};
         std::atomic<uint64_t> total_matches{0};
         std::atomic<uint64_t> total_duration_us{0}; // Tính bằng microsecond để tránh sai số dấu phẩy động
+        std::atomic<uint64_t> total_bytes_scanned{0};
     };
 
     // Lấy thông tin thống kê hiệu năng hiện tại

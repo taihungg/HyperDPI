@@ -1,4 +1,7 @@
 #include "Benchmark.h"
+#include "PcapParser.h"
+#include "DpiScanner.h"
+#include <pcap.h>
 #include <iostream>
 #include <thread>
 #include <chrono>
@@ -260,6 +263,128 @@ void run(hs_database_t* db, const PatternManager& pm, const Config& config) {
     std::cout << std::string(75, '-') << std::endl;
     std::cout << "Tổng số gói quét:     " << r1.total_scanned << " gói tin." << std::endl;
     std::cout << "Phát hiện độc hại:    " << r1.total_matches << " gói tin." << std::endl;
+    std::cout << "=========================================================\n" << std::endl;
+}
+
+
+static TestResult executePcapBenchmark(
+    hs_database_t* db, 
+    const PatternManager& pm, 
+    const std::string& pcap_path, 
+    size_t scan_threads) 
+{
+    DpiScanner scanner(db, pm, scan_threads);
+    std::atomic<int64_t> processed_requests{0};
+
+    scanner.setResultCallback([&](ScanResult res) {
+        processed_requests++;
+    });
+
+    scanner.start();
+
+    auto start_time = std::chrono::high_resolution_clock::now();
+
+    int64_t total_requests = PcapParser::parseAndSubmit(pcap_path, scanner);
+
+    if (total_requests < 0) {
+        scanner.stop();
+        return TestResult{scan_threads, 0.0, 0, 0, 0.0, 0.0, 0.0};
+    }
+
+    // Chờ toàn bộ các requests được hoàn thành quét
+    while (processed_requests < total_requests) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+
+    auto end_time = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> total_elapsed = end_time - start_time;
+
+    scanner.stop();
+
+    const auto& stats = scanner.getStats();
+
+    TestResult res;
+    res.threads = scan_threads;
+    res.elapsed_seconds = total_elapsed.count();
+    res.total_scanned = stats.total_scanned.load();
+    res.total_matches = stats.total_matches.load();
+
+    double total_bits = static_cast<double>(stats.total_bytes_scanned.load()) * 8.0;
+    res.throughput_gbps = (res.elapsed_seconds > 0) ? (total_bits / (res.elapsed_seconds * 1e9)) : 0.0;
+    res.rps = (res.elapsed_seconds > 0) ? (static_cast<double>(res.total_scanned) / res.elapsed_seconds) : 0.0;
+    res.avg_latency_us = (res.total_scanned > 0) ? (static_cast<double>(stats.total_duration_us.load()) / res.total_scanned) : 0.0;
+
+    return res;
+}
+
+void runPcap(hs_database_t* db, const PatternManager& pm, const std::string& pcap_path, size_t scan_threads) {
+    std::cout << "\n=========================================================" << std::endl;
+    std::cout << "             BENCHMARK HIỆU NĂNG PHÂN TÍCH PCAP           " << std::endl;
+    std::cout << "   * File PCAP:             " << pcap_path << std::endl;
+    std::cout << "   * Số luồng tối đa:       " << scan_threads << std::endl;
+    std::cout << "=========================================================" << std::endl;
+
+    std::cout << "\n[Bài đo 1/2] Đang chạy Đơn luồng (1 luồng quét)..." << std::endl;
+    TestResult r1 = executePcapBenchmark(db, pm, pcap_path, 1);
+    std::cout << "   -> Hoàn thành trong " << std::fixed << std::setprecision(3) << r1.elapsed_seconds << " giây." << std::endl;
+
+    TestResult r2;
+    bool run_multi = scan_threads > 1;
+    if (run_multi) {
+        std::cout << "\n[Bài đo 2/2] Đang chạy Đa luồng (" << scan_threads << " luồng quét)..." << std::endl;
+        r2 = executePcapBenchmark(db, pm, pcap_path, scan_threads);
+        std::cout << "   -> Hoàn thành trong " << std::fixed << std::setprecision(3) << r2.elapsed_seconds << " giây." << std::endl;
+    }
+
+    // BÁO CÁO KẾT QUẢ ĐO ĐẠC CHI TIẾT
+    std::cout << "\n=========================================================" << std::endl;
+    std::cout << "             BÁO CÁO KẾT QUẢ BENCHMARK PCAP CHI TIẾT     " << std::endl;
+    std::cout << "=========================================================" << std::endl;
+    
+    std::cout << std::left 
+              << std::setw(25) << "Chỉ số đo đạc" 
+              << std::setw(20) << "Đơn luồng (1 Th)" 
+              << std::setw(20) << (run_multi ? "Đa luồng (" + std::to_string(scan_threads) + " Th)" : "N/A") 
+              << "Tỉ lệ tăng tốc" 
+              << std::endl;
+    std::cout << std::string(75, '-') << std::endl;
+
+    // 1. Latency (Độ trễ trung bình)
+    std::cout << std::left 
+              << std::setw(25) << "Latency trung bình" 
+              << std::setw(20) << (std::to_string(r1.avg_latency_us).substr(0, 5) + " us")
+              << std::setw(20) << (run_multi ? (std::to_string(r2.avg_latency_us).substr(0, 5) + " us") : "N/A")
+              << "N/A (Latency)"
+              << std::endl;
+
+    // 2. Throughput
+    auto formatThroughput = [](double gbps) {
+        if (gbps < 0.1) {
+            return std::to_string(gbps * 1000.0).substr(0, 5) + " Mbps";
+        }
+        return std::to_string(gbps).substr(0, 5) + " Gbps";
+    };
+
+    std::string speedup_tp = (run_multi && r1.throughput_gbps > 0) ? std::to_string(r2.throughput_gbps / r1.throughput_gbps).substr(0, 4) + "x" : "N/A";
+    std::cout << std::left 
+              << std::setw(25) << "Throughput" 
+              << std::setw(20) << formatThroughput(r1.throughput_gbps)
+              << std::setw(20) << (run_multi ? formatThroughput(r2.throughput_gbps) : "N/A")
+              << (run_multi ? "\033[1;32m" + speedup_tp + "\033[0m" : "N/A")
+              << std::endl;
+
+    // 3. Requests Per Second (RPS)
+    std::string speedup_rps = (run_multi && r1.rps > 0) ? std::to_string(r2.rps / r1.rps).substr(0, 4) + "x" : "N/A";
+    std::cout << std::left 
+              << std::setw(25) << "Requests Per Second" 
+              << std::setw(20) << static_cast<uint64_t>(r1.rps)
+              << std::setw(20) << (run_multi ? std::to_string(static_cast<uint64_t>(r2.rps)) : "N/A")
+              << (run_multi ? "\033[1;32m" + speedup_rps + "\033[0m" : "N/A")
+              << std::endl;
+
+    std::cout << std::string(75, '-') << std::endl;
+    std::cout << "Tổng số gói đã quét (DPI): " << r1.total_scanned << " gói tin." << std::endl;
+    std::cout << "Phát hiện độc hại:        " << r1.total_matches << " gói tin." << std::endl;
     std::cout << "=========================================================\n" << std::endl;
 }
 
