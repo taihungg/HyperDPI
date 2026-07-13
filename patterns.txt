@@ -1,0 +1,11 @@
+# Danh sách signature mạng độc hại (Regex Blacklist)
+# Dòng trống hoặc bắt đầu bằng dấu '#' sẽ được bỏ qua.
+
+# Các mẫu áp dụng cho lưu lượng HTTP (bắt đầu bằng http:// hoặc https://)
+http://bad-domain.com/malware
+https://malicious-site.org/phishing
+
+# Các mẫu áp dụng cho lưu lượng HTTPS (bắt đầu bằng HOST://)
+HOST://spyware.net
+HOST://adware.org
+HOST://crypto-miner.co

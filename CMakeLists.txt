@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
 project(HyperDPI)
 
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -19,7 +19,20 @@ find_library(HYPERSCAN_LIB
     PATH_SUFFIXES lib
 )
 
-add_executable(hyperdpi main.cpp)
+# Thư mục include của dự án
+include_directories(include)
+
+# Danh sách file nguồn của HyperDPI
+set(SOURCES
+    main.cpp
+    src/CpuUtils.cpp
+    src/PatternManager.cpp
+    src/DpiCompiler.cpp
+    src/DpiScanner.cpp
+    src/Benchmark.cpp
+)
+
+add_executable(hyperdpi ${SOURCES})
 add_executable(test_hyperscan test.cpp)
 
 if(HYPERSCAN_LIB AND HYPERSCAN_INCLUDE_DIR)
@@ -27,10 +40,10 @@ if(HYPERSCAN_LIB AND HYPERSCAN_INCLUDE_DIR)
     message(STATUS "Tìm thấy Hyperscan Lib tại:     ${HYPERSCAN_LIB}")
     
     target_include_directories(hyperdpi PRIVATE ${HYPERSCAN_INCLUDE_DIR})
-    target_link_libraries(hyperdpi PRIVATE ${HYPERSCAN_LIB})
+    target_link_libraries(hyperdpi PRIVATE ${HYPERSCAN_LIB} pthread)
 
     target_include_directories(test_hyperscan PRIVATE ${HYPERSCAN_INCLUDE_DIR})
-    target_link_libraries(test_hyperscan PRIVATE ${HYPERSCAN_LIB})
+    target_link_libraries(test_hyperscan PRIVATE ${HYPERSCAN_LIB} pthread)
 else()
     message(FATAL_ERROR "Không tìm thấy thư viện Hyperscan / Vectorscan! Vui lòng cài đặt trước.")
 endif()
