@@ -15,10 +15,21 @@ struct Pattern {
     TrafficType type;
 };
 
+struct PacketMetadata {
+    uint64_t packet_index;
+    double timestamp; // Epoch timestamp (seconds.microseconds)
+    std::string src_ip;
+    uint16_t src_port;
+    std::string dst_ip;
+    uint16_t dst_port;
+};
+
 struct Request {
     uint64_t id;
     TrafficType type;
     std::string payload;
+    bool has_metadata = false;
+    PacketMetadata metadata;
 };
 
 struct ScanResult {
@@ -28,4 +39,6 @@ struct ScanResult {
     bool matched;
     std::vector<unsigned int> matched_pattern_ids;
     double duration_ms;
+    bool has_metadata = false;
+    PacketMetadata metadata;
 };

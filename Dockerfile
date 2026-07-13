@@ -9,6 +9,7 @@ RUN apt-get update && apt-get install -y \
     ragel \
     libboost-all-dev \
     libhyperscan-dev \
+    libpcap-dev \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace

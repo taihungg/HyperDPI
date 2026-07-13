@@ -4,8 +4,13 @@
 # Các mẫu áp dụng cho lưu lượng HTTP (bắt đầu bằng http:// hoặc https://)
 http://bad-domain.com/malware
 https://malicious-site.org/phishing
+http://zing.vn/
+http://bad-bet.com/
 
 # Các mẫu áp dụng cho lưu lượng HTTPS (bắt đầu bằng HOST://)
 HOST://spyware.net
 HOST://adware.org
 HOST://crypto-miner.co
+HOST://sepolia.infura.io
+HOST://vpcp.dichvucong.gov.vn
+HOST://github.com

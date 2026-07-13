@@ -132,7 +132,9 @@ void DpiScanner::workerLoop(size_t thread_id) {
                 req.payload,
                 ctx.matched,
                 ctx.matched_pattern_ids,
-                static_cast<double>(elapsed.count()) / 1000.0 // Chuyển sang ms
+                static_cast<double>(elapsed.count()) / 1000.0, // Chuyển sang ms
+                req.has_metadata,
+                req.metadata
             };
             
             std::lock_guard<std::mutex> lock(callback_mutex_);
